@@ -1,0 +1,103 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f6fb">
+    <title>My Tasks</title>
+    <link rel="stylesheet" href="{% static 'tasks/tasks.css' %}">
+</head>
+<body>
+    <main class="page-shell">
+        <header class="topbar">
+            <a class="brand" href="{% url 'task_list' %}" aria-label="My Tasks home">
+                <span class="brand-mark" aria-hidden="true">✓</span>
+                <span>daymark</span>
+            </a>
+            <span class="date-label">A little progress, every day</span>
+        </header>
+
+        <section class="intro">
+            <div>
+                <p class="eyebrow">YOUR PERSONAL SPACE</p>
+                <h1>Make room for<br><span>what matters.</span></h1>
+                <p class="intro-copy">A clear list is a calmer mind. What would you like to get done?</p>
+            </div>
+            <div class="summary-card" aria-label="Task summary">
+                <div class="summary-icon" aria-hidden="true">✦</div>
+                <div><strong>{{ active_count }}</strong><span>left to do</span></div>
+                <div class="summary-divider"></div>
+                <div><strong>{{ completed_count }}</strong><span>completed</span></div>
+            </div>
+        </section>
+
+        {% if messages %}
+            <div class="messages" aria-live="polite">
+                {% for message in messages %}
+                    <p class="message {% if message.tags %}message-{{ message.tags }}{% endif %}">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <section class="workspace">
+            <form class="composer panel" method="post" action="{% url 'create_task' %}">
+                {% csrf_token %}
+                <div class="composer-icon" aria-hidden="true">＋</div>
+                <div class="composer-fields">
+                    <label class="sr-only" for="new-title">New task title</label>
+                    <input id="new-title" name="title" type="text" maxlength="200" placeholder="Add a task..." required>
+                    <label class="sr-only" for="new-description">Description (optional)</label>
+                    <input id="new-description" class="description-input" name="description" type="text" placeholder="Add a note (optional)">
+                </div>
+                <button class="button button-primary" type="submit"><span aria-hidden="true">＋</span> Add task</button>
+            </form>
+
+            <div class="list-heading">
+                <h2>Your tasks <span class="count-pill">{{ active_count|add:completed_count }}</span></h2>
+                <span class="list-hint">Newest first</span>
+            </div>
+
+            <div class="task-list">
+                {% for task in tasks %}
+                    <article class="task-card {% if task.completed %}is-complete{% endif %}">
+                        <form class="completion-form" method="post" action="{% url 'toggle_task' task.pk %}">
+                            {% csrf_token %}
+                            <button class="check-button" type="submit" aria-label="{% if task.completed %}Mark {{ task.title }} incomplete{% else %}Mark {{ task.title }} complete{% endif %}">
+                                {% if task.completed %}<span aria-hidden="true">✓</span>{% endif %}
+                            </button>
+                        </form>
+                        <div class="task-content">
+                            <h3>{{ task.title }}</h3>
+                            {% if task.description %}<p>{{ task.description }}</p>{% endif %}
+                            <span class="task-date">Added {{ task.created_at|date:"M j, Y" }}</span>
+                            <details class="edit-details">
+                                <summary class="button button-quiet"><span aria-hidden="true">✎</span> Edit</summary>
+                                <form class="edit-form" method="post" action="{% url 'update_task' task.pk %}">
+                                    {% csrf_token %}
+                                    <label for="title-{{ task.pk }}">Task title</label>
+                                    <input id="title-{{ task.pk }}" name="title" type="text" maxlength="200" value="{{ task.title }}" required>
+                                    <label for="description-{{ task.pk }}">Description</label>
+                                    <textarea id="description-{{ task.pk }}" name="description" rows="2">{{ task.description }}</textarea>
+                                    <button class="button button-primary" type="submit">Save changes</button>
+                                </form>
+                            </details>
+                        </div>
+                        <form class="delete-form" method="post" action="{% url 'delete_task' task.pk %}" onsubmit="return confirm('Delete this task? This cannot be undone.');">
+                            {% csrf_token %}
+                            <button class="button button-delete" type="submit"><span aria-hidden="true">×</span><span class="delete-label">Delete</span></button>
+                        </form>
+                    </article>
+                {% empty %}
+                    <div class="empty-state">
+                        <div class="empty-illustration" aria-hidden="true">✦</div>
+                        <h3>Your list is a blank canvas</h3>
+                        <p>Add your first task above and take it one step at a time.</p>
+                    </div>
+                {% endfor %}
+            </div>
+            <footer class="page-footer">Small steps still move you forward.</footer>
+        </section>
+    </main>
+</body>
+</html>
